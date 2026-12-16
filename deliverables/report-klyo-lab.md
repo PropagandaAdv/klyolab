@@ -1,6 +1,6 @@
 # KLYO LAB · Nuova homepage: report (1 pagina)
 
-**Stato:** codice sul branch `claude/happy-albattani-ell5zi` (repo klyolab). **URL Vercel non ancora disponibile**: il connettore Vercel di questa sessione non ha un account collegato (errore "User not found"). Per pubblicare: importare il repo in Vercel (framework Next.js, nessuna variabile obbligatoria) e disattivare la protezione sulle preview. Il sito è `noindex`; klyolab.it non è stato toccato.
+**Stato:** online su **https://klyolab.vercel.app/** (codice sul branch `claude/happy-albattani-ell5zi`, repo klyolab). Il sito è `noindex`; klyolab.it non è stato toccato.
 
 ## Scelte principali
 - **Hero:** foto generata con IA + mappa di profondità → parallasse WebGL (three.js) con molle veloci; la linea magenta a 57° accende lo stand all'apertura, poi segue il cursore. Su touch la scena respira da sola. Con "riduci movimento" o senza WebGL: immagine statica.
@@ -10,9 +10,13 @@
 - **Pulsanti:** magenta con testo bianco.
 - Immagini generate con IA (Magnific, Nano Banana 3): nessun testo, logo o persona; dicitura nel footer. Nessun nome cliente nel sito.
 
-## Misure (Lighthouse mobile, build di produzione in locale, WebGL software)
-Performance 80 · Accessibilità 97 · Best practices 100 · SEO 63 (voluto: noindex) · LCP 2,2 s · CLS 0 · TBT 760 ms · FCP 0,8 s.
-TBT alto per il rendering WebGL emulato (senza hero WebGL era 230 ms). **Da rimisurare sull'URL pubblicato e su un telefono reale.**
+## Misure (Lighthouse sull'URL pubblicato, WebGL software)
+| | Performance | Accessibilità | Best practices | SEO | LCP | CLS | TBT |
+|---|---|---|---|---|---|---|---|
+| Mobile | 80 | 97 | 100 | 63 (voluto: noindex) | 1,7 s | 0 | 800 ms |
+| Desktop | 98 | 97 | 100 | 63 (voluto: noindex) | 0,2 s | 0 | 120 ms |
+
+Su mobile il TBT è alto per il rendering WebGL emulato dal test (senza hero WebGL era 230 ms): da verificare su un telefono reale.
 Controlli funzionali: nessun overflow orizzontale (375, 1280, 1440), console pulita, form con validazione/honeypot/fallback mailto, menu mobile accessibile, accordion e tab verificati.
 
 ## Punti aperti / limiti
