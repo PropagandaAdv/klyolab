@@ -105,7 +105,7 @@ const NEEDS = ['Stand fieristico', 'Evento aziendale', 'Brand experience', 'Comu
 const labelCls = 'font-display text-[11px] uppercase tracking-wider sm:text-xs'
 const h2Cls = 'font-display text-[clamp(1.5rem,3.2vw,2.75rem)] leading-[1.15] break-normal hyphens-none'
 const btnPrimary =
-  'inline-flex min-h-12 items-center justify-center gap-3 whitespace-nowrap rounded-none bg-brand px-6 font-display text-xs uppercase tracking-wider text-white transition-colors hover:bg-white hover:text-ink disabled:opacity-60'
+  'inline-flex min-h-12 items-center justify-center gap-3 whitespace-nowrap rounded-none bg-brand px-6 font-display text-xs uppercase tracking-wider text-white transition-colors hover:bg-brand/80 disabled:opacity-60'
 const btnSecondary =
   'inline-flex min-h-12 items-center justify-center gap-3 whitespace-nowrap rounded-none border border-white/10 px-6 font-display text-xs uppercase tracking-wider text-white transition-colors hover:border-white'
 const fieldCls =
@@ -1227,7 +1227,7 @@ function Contact() {
                     <label
                       key={n}
                       className={`flex min-h-11 cursor-pointer items-center border px-4 text-base transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${
-                        v.need === n ? 'border-white bg-white text-ink' : 'border-white/10 bg-graphite text-white hover:border-white'
+                        v.need === n ? 'border-brand bg-brand text-white' : 'border-white/10 bg-graphite text-white hover:border-white'
                       }`}
                     >
                       <input
