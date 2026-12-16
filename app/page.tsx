@@ -1,10 +1,11 @@
 'use client'
 
 import Image from 'next/image'
+import type * as THREE from 'three'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import type { FormEvent, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react'
-import { animate, motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
-import { ArrowRight, ArrowUpRight, Mail, MapPin, Menu, MoveHorizontal, Phone, Plus, X } from 'lucide-react'
+import type { FormEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react'
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
+import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Mail, MapPin, Menu, Phone, Plus, RotateCcw, X } from 'lucide-react'
 
 /* ───────────────────────── Dati verificati ───────────────────────── */
 
@@ -26,49 +27,75 @@ const NAV = [
   { href: '#contatti', label: 'Contatti' },
 ]
 
-type Project = {
-  id: string
-  n: string
-  title: string
-  caption: string
-  photo: string
-  line: string
-  alt: string
-}
+type ShowItem =
+  | { id: string; n: string; kind: 'concept'; title: string; caption: string }
+  | { id: string; n: string; kind: 'photo'; title: string; caption: string; photo: string; alt: string }
 
-const PROJECTS: Project[] = [
+const SHOWCASE: ShowItem[] = [
+  { id: 'concept', n: '01', kind: 'concept', title: 'Concept 3D', caption: 'Esempio illustrativo · non è una realizzazione' },
   {
     id: 'stand-c',
-    n: '01',
+    n: '02',
+    kind: 'photo',
     title: 'Stand C',
     caption: 'HostMilano 2025 · Milano Rho Fiera',
     photo: '/projects/stand-c.webp',
-    line: '/projects/stand-c-line.webp',
     alt: 'Stand fieristico con copertura in listelli di legno, soffitto a vetrata retroilluminata, banco dorato e pavimento in marmo nero',
   },
   {
     id: 'stand-b',
-    n: '02',
+    n: '03',
+    kind: 'photo',
     title: 'Stand B',
     caption: 'HostMilano 2025 · Milano Rho Fiera',
     photo: '/projects/stand-b.webp',
-    line: '/projects/stand-b-line.webp',
     alt: 'Stand fieristico con volume bianco imbottito sospeso su struttura truss, banchi espositivi blu e linea di luce a terra',
   },
 ]
 
 const SERVICES = [
-  { title: 'Event management', text: 'Eventi aziendali, convention, meeting, eventi sportivi e culturali.' },
-  { title: 'Brand experience', text: 'Attivazioni di marca, lanci di prodotto, marketing esperienziale.' },
-  { title: 'Event production', text: 'Allestimenti, audio e luci, supporto tecnico, hostess e modelli.' },
-  { title: 'Branding & communication', text: 'Brand identity, grafica, strategie e materiali di comunicazione.' },
-  { title: 'Digital & social', text: 'Siti web, contenuti digitali, strategie social.' },
+  {
+    title: 'Exhibition design',
+    text: 'Progettazione, realizzazione e allestimento di stand e spazi espositivi, in Italia e all\u2019estero.',
+    img: '/projects/stand-c.webp',
+    alt: 'Stand fieristico con copertura in listelli di legno e soffitto a vetrata retroilluminata',
+  },
+  {
+    title: 'Event management',
+    text: 'Eventi aziendali, convention, meeting, eventi sportivi e culturali.',
+    img: '/visuals/event.webp',
+    alt: 'Sala convegni scura con platea vuota, palco e parete LED. Immagine illustrativa.',
+  },
+  {
+    title: 'Brand experience',
+    text: 'Attivazioni di marca, lanci di prodotto, marketing esperienziale.',
+    img: '/visuals/brand.webp',
+    alt: 'Tunnel immersivo di barre di luce bianca con una linea magenta sul pavimento. Immagine illustrativa.',
+  },
+  {
+    title: 'Event production',
+    text: 'Allestimenti, audio e luci, supporto tecnico, hostess e modelli.',
+    img: '/visuals/production.webp',
+    alt: 'Retropalco con flight case, travi e proiettori sopra un palco vuoto. Immagine illustrativa.',
+  },
+  {
+    title: 'Branding & communication',
+    text: 'Brand identity, grafica, strategie e materiali di comunicazione.',
+    img: '/visuals/branding.webp',
+    alt: 'Cartoleria e scatole nere su un tavolo, con un solido magenta. Immagine illustrativa.',
+  },
+  {
+    title: 'Digital & social',
+    text: 'Siti web, contenuti digitali, strategie social.',
+    img: '/visuals/digital.webp',
+    alt: 'Set per contenuti digitali con pannello LED verticale, ring light e videocamera su treppiede. Immagine illustrativa.',
+  },
 ]
 
 const STEPS = [
-  { n: '01', title: 'Concept', text: 'Ascoltiamo obiettivi e brand, poi diamo forma all’idea.' },
-  { n: '02', title: 'Progettazione', text: 'Trasformiamo l’idea in disegni, materiali e luci.' },
-  { n: '03', title: 'Allestimento', text: 'Montiamo lo spazio e lo consegniamo pronto per la fiera.' },
+  { n: '01', title: 'Concept', text: 'Ascoltiamo obiettivi e brand, poi diamo forma all’idea.', img: '/visuals/concept.webp' },
+  { n: '02', title: 'Progettazione', text: 'Trasformiamo l’idea in disegni, materiali e luci.', img: '/visuals/design.webp' },
+  { n: '03', title: 'Allestimento', text: 'Montiamo lo spazio e lo consegniamo pronto per la fiera.', img: '/visuals/build.webp' },
 ]
 
 const NEEDS = ['Stand fieristico', 'Evento aziendale', 'Brand experience', 'Comunicazione', 'Altro'] as const
@@ -78,9 +105,9 @@ const NEEDS = ['Stand fieristico', 'Evento aziendale', 'Brand experience', 'Comu
 const labelCls = 'font-display text-[11px] uppercase tracking-wider sm:text-xs'
 const h2Cls = 'font-display text-[clamp(1.5rem,3.2vw,2.75rem)] leading-[1.15] break-normal hyphens-none'
 const btnPrimary =
-  'inline-flex min-h-12 items-center justify-center gap-3 rounded-none bg-brand px-6 font-display text-xs uppercase tracking-wider text-ink transition-colors hover:bg-white disabled:opacity-60'
+  'inline-flex min-h-12 items-center justify-center gap-3 whitespace-nowrap rounded-none bg-brand px-6 font-display text-xs uppercase tracking-wider text-white transition-colors hover:bg-white hover:text-ink disabled:opacity-60'
 const btnSecondary =
-  'inline-flex min-h-12 items-center justify-center gap-3 rounded-none border border-white/10 px-6 font-display text-xs uppercase tracking-wider text-white transition-colors hover:border-white'
+  'inline-flex min-h-12 items-center justify-center gap-3 whitespace-nowrap rounded-none border border-white/10 px-6 font-display text-xs uppercase tracking-wider text-white transition-colors hover:border-white'
 const fieldCls =
   'min-h-12 w-full rounded-none border border-white/10 bg-graphite px-4 text-base text-white placeholder:text-mute focus:border-brand'
 
@@ -223,80 +250,261 @@ function Header() {
 
 /* ───────────────────────── Hero ───────────────────────── */
 
+// Scena WebGL: foto + mappa di profondità → parallasse reale. La linea a 57° "accende" lo stand, poi segue il cursore.
+const HERO_VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`
+const HERO_FRAG = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D uTex;
+uniform sampler2D uDepth;
+uniform vec2 uRes;
+uniform vec2 uMouse;
+uniform vec2 uCursor;
+uniform float uCursorOn;
+uniform float uSweep;
+uniform float uShift;
+uniform float uStrength;
+uniform float uImgA;
+uniform float uZoom;
+const float SIN57 = 0.8386706;
+const float COS57 = 0.5446390;
+void main(){
+  float ra = uRes.x / uRes.y;
+  vec2 s = ra > uImgA ? vec2(1.0, uImgA / ra) : vec2(ra / uImgA, 1.0);
+  vec2 uv = (vUv - 0.5) * s / uZoom + 0.5;
+  uv.x -= uShift;
+  float d = texture2D(uDepth, uv).r;
+  vec2 uv2 = uv + uMouse * uStrength * (d - 0.45);
+  vec3 col = texture2D(uTex, uv2).rgb;
+
+  vec2 p = vec2(vUv.x * ra, vUv.y);
+  vec2 n = vec2(SIN57, -COS57);
+  float c = mix(-COS57 - 0.06, ra * SIN57 + 0.06, uSweep);
+  float sp = dot(p, n);
+  float done = step(0.999, uSweep);
+  float lit = mix(smoothstep(c + 0.012, c - 0.012, sp), 1.0, done);
+  float line = (exp(-pow((sp - c) / 0.003, 2.0)) + 0.18 * exp(-abs(sp - c) / 0.035)) * (1.0 - done);
+
+  vec2 cp = vec2(uCursor.x * ra, uCursor.y);
+  float cs = dot(cp, n);
+  float cline = exp(-pow((sp - cs) / 0.0022, 2.0)) * uCursorOn * 0.6;
+  float side = smoothstep(cs + 0.01, cs - 0.01, sp);
+  float glow = exp(-dot(p - cp, p - cp) / 0.07) * uCursorOn;
+
+  float amb = mix(0.14, 1.0, lit);
+  col *= amb * (0.88 + 0.12 * uCursorOn * side) * (1.0 + 0.6 * glow * lit);
+  col += vec3(0.961, 0.0, 0.529) * (line * 0.95 + cline);
+  gl_FragColor = vec4(col, 1.0);
+}`
+
 function Hero() {
   const reduce = useReducedMotion()
   const sectionRef = useRef<HTMLElement>(null)
-  const mx = useMotionValue(0)
-  const my = useMotionValue(0)
-  const sx = useSpring(mx, { stiffness: 50, damping: 16, mass: 0.8 })
-  const sy = useSpring(my, { stiffness: 50, damping: 16, mass: 0.8 })
-  const x = useTransform(sx, (v) => v * -22)
-  const y = useTransform(sy, (v) => v * -8)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [lit, setLit] = useState(false)
+  const [ready, setReady] = useState(false)
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end start'] })
-  const scale = useTransform(scrollYProgress, [0, 1], [1, 1.12])
   const dim = useTransform(scrollYProgress, [0, 0.9], [0, 0.75])
 
-  // Touch: oscillazione lenta (circa ±6° su ±14°, 18 s). Mouse: segue il cursore.
   useEffect(() => {
-    if (reduce) return
-    if (!window.matchMedia('(pointer: coarse)').matches) return
-    const a = animate(mx, [-0.43, 0.43, -0.43], { duration: 18, ease: 'easeInOut', repeat: Infinity })
-    return () => a.stop()
-  }, [reduce, mx])
+    if (reduce) {
+      setLit(true)
+      return
+    }
+    let disposed = false
+    let cleanup = () => {}
+    const run = async () => {
+      try {
+        const THREE = await import('three')
+        const canvas = canvasRef.current
+        const stage = stageRef.current
+        const section = sectionRef.current
+        if (disposed || !canvas || !stage || !section) return
 
-  const onMove = (e: ReactPointerEvent<HTMLElement>) => {
-    if (reduce || e.pointerType === 'touch') return
-    const r = e.currentTarget.getBoundingClientRect()
-    mx.set(((e.clientX - r.left) / r.width - 0.5) * 2)
-    my.set(((e.clientY - r.top) / r.height - 0.5) * 2)
-  }
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
+        const loader = new THREE.TextureLoader()
+        const [tex, depth] = await Promise.all([loader.loadAsync('/visuals/hero.webp'), loader.loadAsync('/visuals/hero-depth.webp')])
+        for (const t of [tex, depth]) {
+          t.generateMipmaps = false
+          t.minFilter = THREE.LinearFilter
+          t.magFilter = THREE.LinearFilter
+        }
+        const geo = new THREE.PlaneGeometry(2, 2)
+        const mat = new THREE.ShaderMaterial({
+          vertexShader: HERO_VERT,
+          fragmentShader: HERO_FRAG,
+          depthTest: false,
+          depthWrite: false,
+          uniforms: {
+            uTex: { value: tex },
+            uDepth: { value: depth },
+            uRes: { value: new THREE.Vector2(1, 1) },
+            uMouse: { value: new THREE.Vector2() },
+            uCursor: { value: new THREE.Vector2(0.5, 0.5) },
+            uCursorOn: { value: 0 },
+            uSweep: { value: 0 },
+            uShift: { value: 0 },
+            uStrength: { value: 0.03 },
+            uImgA: { value: 16 / 9 },
+            uZoom: { value: 1.07 },
+          },
+        })
+        const scene = new THREE.Scene()
+        scene.add(new THREE.Mesh(geo, mat))
+        const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+        const u = mat.uniforms
+
+        const resize = () => {
+          const w = stage.clientWidth
+          const h = stage.clientHeight
+          if (!w || !h) return
+          renderer.setSize(w, h, false)
+          u.uRes.value.set(w, h)
+          const wide = w >= 1024
+          u.uShift.value = wide ? 0.1 : 0
+          u.uZoom.value = wide ? 1.0 : 1.07
+          u.uStrength.value = wide ? 0.035 : 0.03
+        }
+        resize()
+        const ro = new ResizeObserver(resize)
+        ro.observe(stage)
+
+        // Stato del movimento: molle veloci, il cursore comanda; senza cursore la scena respira da sola.
+        const st = { tx: 0, ty: 0, x: 0, y: 0, cx: 0.5, cy: 0.5, tcx: 0.5, tcy: 0.5, on: 0, ton: 0, pointer: false }
+        const onMove = (e: PointerEvent) => {
+          if (e.pointerType === 'touch') return
+          const r = stage.getBoundingClientRect()
+          const nx = (e.clientX - r.left) / r.width
+          const ny = 1 - (e.clientY - r.top) / r.height
+          st.pointer = true
+          st.ton = 1
+          st.tx = (nx - 0.5) * 2
+          st.ty = (ny - 0.5) * 2
+          st.tcx = nx
+          st.tcy = ny
+        }
+        const onLeave = () => {
+          st.pointer = false
+          st.ton = 0
+        }
+        section.addEventListener('pointermove', onMove)
+        section.addEventListener('pointerleave', onLeave)
+
+        let raf = 0
+        let last = performance.now()
+        let visible = true
+        let t0 = 0
+        let shown = false
+        const tick = (now: number) => {
+          raf = 0
+          const dt = Math.min(0.05, (now - last) / 1000)
+          last = now
+          if (!t0) t0 = now + 250
+          if (!st.pointer) {
+            st.tx = Math.sin(now / 1800) * 0.45
+            st.ty = Math.cos(now / 2300) * 0.2
+          }
+          const k = 1 - Math.exp(-dt * 9)
+          st.x += (st.tx - st.x) * k
+          st.y += (st.ty - st.y) * k
+          const kc = 1 - Math.exp(-dt * 16)
+          st.cx += (st.tcx - st.cx) * kc
+          st.cy += (st.tcy - st.cy) * kc
+          st.on += (st.ton - st.on) * (1 - Math.exp(-dt * 6))
+          const p = Math.min(1, Math.max(0, (now - t0) / 1500))
+          u.uSweep.value = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2
+          u.uMouse.value.set(st.x, st.y)
+          u.uCursor.value.set(st.cx, st.cy)
+          u.uCursorOn.value = st.on * (p >= 1 ? 1 : 0)
+          renderer.render(scene, cam)
+          if (!shown) {
+            shown = true
+            setReady(true)
+          }
+          if (visible && !document.hidden) raf = requestAnimationFrame(tick)
+        }
+        const resume = () => {
+          if (raf || !visible || document.hidden) return
+          last = performance.now()
+          raf = requestAnimationFrame(tick)
+        }
+        const io = new IntersectionObserver(([e]) => {
+          visible = e.isIntersecting
+          resume()
+        })
+        io.observe(stage)
+        document.addEventListener('visibilitychange', resume)
+        resume()
+
+        cleanup = () => {
+          cancelAnimationFrame(raf)
+          raf = 0
+          visible = false
+          ro.disconnect()
+          io.disconnect()
+          document.removeEventListener('visibilitychange', resume)
+          section.removeEventListener('pointermove', onMove)
+          section.removeEventListener('pointerleave', onLeave)
+          geo.dispose()
+          mat.dispose()
+          tex.dispose()
+          depth.dispose()
+          renderer.dispose()
+          renderer.forceContextLoss()
+        }
+        if (disposed) cleanup()
+      } catch {
+        if (!disposed) setLit(true)
+      }
+    }
+    // La scena parte a pagina caricata: LCP e interattività restano sul poster.
+    let timer = 0
+    const schedule = () => {
+      timer = window.setTimeout(run, 500)
+    }
+    if (document.readyState === 'complete') schedule()
+    else window.addEventListener('load', schedule, { once: true })
+    return () => {
+      disposed = true
+      window.clearTimeout(timer)
+      window.removeEventListener('load', schedule)
+      cleanup()
+    }
+  }, [reduce])
 
   return (
     <section
       id="top"
       ref={sectionRef}
-      onPointerMove={onMove}
       aria-labelledby="hero-title"
       className="relative flex min-h-[100svh] flex-col overflow-hidden bg-ink pt-20 lg:block lg:pt-0"
     >
-      {/* Stand: sopra su mobile, a destra e oltre il margine su desktop */}
-      <div className="relative h-[34svh] min-h-[210px] w-full overflow-hidden lg:absolute lg:right-[-7%] lg:top-0 lg:h-full lg:w-[72%]">
-        <motion.div style={{ x, y, scale }} className="absolute inset-0 touch-pan-y">
-          <div className="absolute inset-0">
-            <Image
-              src="/projects/stand-c.webp"
-              alt="Stand fieristico con copertura in listelli di legno, soffitto a vetrata retroilluminata e banco dorato"
-              fill
-              priority
-              sizes="(min-width: 1024px) 72vw, 100vw"
-              className="object-cover object-[50%_40%]"
-            />
-            {/* Apertura: la linea a 57° trasforma il disegno in realtà, una sola volta */}
-            <div aria-hidden="true" className="absolute inset-0 animate-sweep-mask bg-ink motion-reduce:hidden">
-              <Image
-                src="/projects/stand-c-line.webp"
-                alt=""
-                fill
-                priority
-                sizes="(min-width: 1024px) 72vw, 100vw"
-                className="object-cover object-[50%_40%] opacity-80"
-              />
-            </div>
-            <div
-              aria-hidden="true"
-              className="absolute -top-1/2 h-[200%] w-[2px] -translate-x-1/2 rotate-[33deg] animate-sweep-line bg-brand motion-reduce:hidden"
-            />
-          </div>
-        </motion.div>
+      <noscript>
+        <style>{'.hero-poster{filter:none!important}'}</style>
+      </noscript>
+      {/* Scena: sopra su mobile, a tutto schermo su desktop. Il poster è il primo frame (LCP) e il ripiego senza WebGL. */}
+      <div ref={stageRef} className="relative h-[34svh] min-h-[210px] w-full overflow-hidden lg:absolute lg:inset-0 lg:h-full">
+        <Image
+          src="/visuals/hero.webp"
+          alt="Stand fieristico scuro con soffitto a listelli retroilluminati, vetrine illuminate e una linea di luce magenta a terra. Immagine illustrativa."
+          fill
+          priority
+          sizes="100vw"
+          className={`hero-poster object-cover object-[50%_45%] transition-[filter] duration-700 lg:object-[62%_45%] ${lit ? '' : 'brightness-[0.14]'}`}
+        />
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className={`absolute inset-0 size-full transition-opacity duration-300 ${ready ? 'opacity-100' : 'opacity-0'}`}
+        />
         <motion.div aria-hidden="true" style={{ opacity: dim }} className="pointer-events-none absolute inset-0 bg-ink" />
-        {/* Zona calma per il testo */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink to-transparent lg:hidden" />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 hidden w-1/2 bg-gradient-to-r from-ink to-transparent lg:block" />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 hidden h-1/4 bg-gradient-to-b from-ink to-transparent lg:block" />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-1/5 bg-gradient-to-t from-ink to-transparent lg:block" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink to-transparent lg:h-2/5" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 hidden w-1/3 bg-gradient-to-r from-ink/90 to-transparent lg:block" />
       </div>
 
-      <div className="relative z-10 flex flex-1 flex-col justify-end px-6 pb-10 pt-6 lg:absolute lg:bottom-[9svh] lg:left-12 lg:max-w-[40rem] lg:flex-none lg:p-0">
+      <div className="relative z-10 flex flex-1 flex-col justify-end px-6 pb-10 pt-6 lg:absolute lg:bottom-[8svh] lg:left-12 lg:max-w-[40rem] lg:flex-none lg:p-0">
         <p className={`${labelCls} text-mute`}>Stand fieristici · Eventi · Brand experience</p>
         <h1
           id="hero-title"
@@ -322,120 +530,346 @@ function Hero() {
 
 /* ───────────────────────── Vetrina progetti ───────────────────────── */
 
-const TAN57 = Math.tan((57 * Math.PI) / 180)
+const SCENE = { ink: 0x0d0d0d, deep: 0x151515, panel: 0x1d1d1d, counter: 0x2a2a2a, paper: 0xe8e0d4, warm: 0xf3dcb4, glow: 0xffd9a3, brand: 0xf50087 }
 
-function Compare({ project }: { project: Project }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [pos, setPos] = useState(62)
-  const [size, setSize] = useState({ w: 0, h: 0 })
-  const dragging = useRef(false)
+// Concept 3D procedurale: volumi neri, soffitto a listelli retroilluminati, vetrine, parete LED, linea magenta.
+function Concept3D() {
+  const reduce = useReducedMotion()
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const ctl = useRef<{ rotate: (d: number) => void; reset: () => void } | null>(null)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
+    let disposed = false
+    let cleanup = () => {}
+    ;(async () => {
+      try {
+        const THREE = await import('three')
+        const canvas = canvasRef.current
+        if (disposed || !canvas) return
+        const wrap = canvas.parentElement as HTMLElement
 
-  const setFromPointer = (clientX: number) => {
-    const el = ref.current
-    if (!el) return
-    const r = el.getBoundingClientRect()
-    setPos(Math.min(100, Math.max(0, ((clientX - r.left) / r.width) * 100)))
-  }
-  const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    dragging.current = true
-    e.currentTarget.setPointerCapture(e.pointerId)
-    setFromPointer(e.clientX)
-  }
-  const onMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (dragging.current) setFromPointer(e.clientX)
-  }
-  const onUp = () => {
-    dragging.current = false
-  }
-  const onKey = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
-    const step = e.shiftKey ? 10 : 4
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') setPos((p) => Math.max(0, p - step))
-    else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') setPos((p) => Math.min(100, p + step))
-    else if (e.key === 'Home') setPos(0)
-    else if (e.key === 'End') setPos(100)
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+        const scene = new THREE.Scene()
+        scene.background = new THREE.Color(SCENE.ink)
+        scene.fog = new THREE.Fog(SCENE.ink, 20, 46)
+        const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 90)
+
+        const stdMat = (color: number, roughness = 0.8, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness })
+        const basic = (color: number) => new THREE.MeshBasicMaterial({ color })
+        const matte = stdMat(SCENE.deep, 0.85)
+        const panel = stdMat(SCENE.panel, 0.6)
+        const counterTop = stdMat(SCENE.counter, 0.35, 0.3)
+        const paper = stdMat(SCENE.paper, 0.9)
+        const warm = basic(SCENE.warm)
+        const glow = basic(SCENE.glow)
+        const brand = basic(SCENE.brand)
+
+        // Parete LED: texture animata a bassa risoluzione, solo bande astratte (nessun testo).
+        const led = document.createElement('canvas')
+        led.width = 320
+        led.height = 128
+        const lctx = led.getContext('2d')!
+        const ledTex = new THREE.CanvasTexture(led)
+        ledTex.colorSpace = THREE.SRGBColorSpace
+        const drawLed = (t: number) => {
+          lctx.fillStyle = '#0d0d0d'
+          lctx.fillRect(0, 0, led.width, led.height)
+          lctx.save()
+          lctx.translate(led.width / 2, led.height / 2)
+          lctx.rotate((-57 * Math.PI) / 180)
+          for (let i = -8; i < 9; i++) {
+            const x = i * 44 + ((t * 40) % 44)
+            lctx.fillStyle = i % 4 === 0 ? 'rgba(245,0,135,0.95)' : 'rgba(255,255,255,0.12)'
+            lctx.fillRect(x, -260, i % 4 === 0 ? 5 : 22, 520)
+          }
+          lctx.restore()
+          ledTex.needsUpdate = true
+        }
+        drawLed(0)
+
+        const stand = new THREE.Group()
+        const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => {
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m)
+          mesh.position.set(x, y, z)
+          stand.add(mesh)
+          return mesh
+        }
+        box(9.2, 0.14, 5.8, 0, 0.07, 0, panel)
+        box(6.2, 3.2, 0.2, 0, 1.74, -2.5, matte)
+        for (const sx of [-1, 1]) {
+          box(1.7, 3.2, 3.2, sx * 3.55, 1.74, -0.9, matte)
+          // vetrine: fronte e lato interno
+          for (const [w, x, z, ry] of [
+            [1.2, sx * 3.55, 0.72, 0],
+            [1.7, sx * 2.68, -0.9, Math.PI / 2],
+          ] as const) {
+            const g = new THREE.Group()
+            g.position.set(x, 1.3, z)
+            g.rotation.y = ry
+            const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, 1.02, 0.05), panel)
+            const pane = new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, 0.05), glow)
+            pane.position.z = 0.03
+            g.add(frame, pane)
+            for (let k = 0; k < 2; k++) {
+              const item = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.3 + k * 0.18, 0.16), paper)
+              item.position.set((k - 0.5) * (w * 0.4), -0.18 + (0.3 + k * 0.18) / 2 - 0.1, 0.12)
+              g.add(item)
+            }
+            stand.add(g)
+          }
+        }
+        // Soffitto: trave nera + listelli retroilluminati
+        box(9.0, 0.28, 5.6, 0, 3.62, 0, matte)
+        for (let i = 0; i < 40; i++) box(0.07, 0.4, 5.2, -4.2 + i * 0.215, 3.4, 0, warm)
+        // Schermo LED, banco, sedute
+        const screen = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 1.5), new THREE.MeshBasicMaterial({ map: ledTex }))
+        screen.position.set(0, 1.95, -2.38)
+        stand.add(screen)
+        box(1.9, 1.0, 0.6, 1.0, 0.64, -1.5, panel)
+        box(2.0, 0.05, 0.7, 1.0, 1.165, -1.5, counterTop)
+        const table = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 24), counterTop)
+        table.position.set(-0.9, 0.7, 0.5)
+        stand.add(table, box(0.06, 0.56, 0.06, -0.9, 0.42, 0.5, panel))
+        for (const [cx, cz, r] of [[-1.5, 0.5, Math.PI / 2], [-0.3, 0.5, -Math.PI / 2], [-0.9, 1.1, Math.PI], [-0.9, -0.1, 0]] as const) {
+          const chair = new THREE.Group()
+          chair.position.set(cx, 0, cz)
+          chair.rotation.y = r
+          const seat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.42), panel)
+          seat.position.y = 0.46
+          const back = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.05), panel)
+          back.position.set(0, 0.7, -0.2)
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.44, 0.05), panel)
+          leg.position.y = 0.22
+          chair.add(seat, back, leg)
+          stand.add(chair)
+        }
+        // Linee magenta: bordo del podio e diagonale a 57° sul pavimento
+        box(9.2, 0.03, 0.03, 0, 0.16, 2.9, brand)
+        const diag = box(3.6, 0.02, 0.045, 1.3, 0.155, 1.3, brand)
+        diag.rotation.y = (-57 * Math.PI) / 180
+        scene.add(stand)
+
+        // Riflesso economico: copia speculare sotto un pavimento semitrasparente
+        const mirror = stand.clone()
+        mirror.scale.y = -1
+        scene.add(mirror)
+        const floor = new THREE.Mesh(
+          new THREE.PlaneGeometry(120, 120),
+          new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.4, transparent: true, opacity: 0.9 }),
+        )
+        floor.rotation.x = -Math.PI / 2
+        floor.position.y = -0.002
+        scene.add(floor)
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.4))
+        const key = new THREE.PointLight(SCENE.glow, 12, 14, 1.6)
+        key.position.set(0, 3.0, 0.5)
+        scene.add(key)
+        const side = new THREE.PointLight(0xffffff, 30, 36, 2)
+        side.position.set(0, 4, 9)
+        scene.add(side)
+
+        // Orbita: solo angoli limitati, nessuno zoom
+        const AZ = 1.25
+        const o = { az: -0.5, el: 0.12, azT: -0.5, elT: 0.12, auto: !reduce, dirty: true }
+        const clampAz = (v: number) => Math.min(AZ, Math.max(-AZ, v))
+        const clampEl = (v: number) => Math.min(0.4, Math.max(0.03, v))
+        ctl.current = {
+          rotate: (d) => {
+            o.auto = false
+            o.azT = clampAz(o.azT + d)
+            o.dirty = true
+          },
+          reset: () => {
+            o.auto = !reduce
+            o.azT = -0.5
+            o.elT = 0.12
+            o.dirty = true
+          },
+        }
+        let drag: { x: number; y: number } | null = null
+        const down = (e: PointerEvent) => {
+          drag = { x: e.clientX, y: e.clientY }
+          canvas.setPointerCapture(e.pointerId)
+          o.auto = false
+        }
+        const move = (e: PointerEvent) => {
+          if (!drag) return
+          o.azT = clampAz(o.azT - (e.clientX - drag.x) * 0.006)
+          o.elT = clampEl(o.elT + (e.clientY - drag.y) * 0.004)
+          drag = { x: e.clientX, y: e.clientY }
+          o.dirty = true
+        }
+        const up = () => {
+          drag = null
+        }
+        canvas.addEventListener('pointerdown', down)
+        canvas.addEventListener('pointermove', move)
+        canvas.addEventListener('pointerup', up)
+        canvas.addEventListener('pointercancel', up)
+
+        let radius = 12
+        const resize = () => {
+          const w = wrap.clientWidth
+          const h = wrap.clientHeight
+          if (!w || !h) return
+          renderer.setSize(w, h, false)
+          cam.aspect = w / h
+          cam.updateProjectionMatrix()
+          radius = Math.max(14, 23 / cam.aspect)
+          o.dirty = true
+        }
+        resize()
+        const ro = new ResizeObserver(resize)
+        ro.observe(wrap)
+
+        let raf = 0
+        let last = performance.now()
+        let visible = true
+        let frame = 0
+        const tick = (now: number) => {
+          raf = 0
+          const dt = Math.min(0.05, (now - last) / 1000)
+          last = now
+          if (o.auto) o.azT = -0.5 + Math.sin(now / 3200) * 0.7
+          const k = 1 - Math.exp(-dt * 6)
+          const dAz = o.azT - o.az
+          const dEl = o.elT - o.el
+          o.az += dAz * k
+          o.el += dEl * k
+          const moving = Math.abs(dAz) > 0.0004 || Math.abs(dEl) > 0.0004
+          if (!reduce && ++frame % 3 === 0) {
+            drawLed(now / 1000)
+            o.dirty = true
+          }
+          if (moving || o.dirty) {
+            o.dirty = false
+            cam.position.set(radius * Math.sin(o.az) * Math.cos(o.el), 1.6 + radius * Math.sin(o.el), radius * Math.cos(o.az) * Math.cos(o.el))
+            cam.lookAt(0, 1.6, 0)
+            renderer.render(scene, cam)
+          }
+          if (visible && !document.hidden) raf = requestAnimationFrame(tick)
+        }
+        const resume = () => {
+          if (raf || !visible || document.hidden) return
+          last = performance.now()
+          raf = requestAnimationFrame(tick)
+        }
+        const io = new IntersectionObserver(([e]) => {
+          visible = e.isIntersecting
+          resume()
+        })
+        io.observe(wrap)
+        document.addEventListener('visibilitychange', resume)
+        resume()
+
+        cleanup = () => {
+          cancelAnimationFrame(raf)
+          raf = 0
+          visible = false
+          ctl.current = null
+          ro.disconnect()
+          io.disconnect()
+          document.removeEventListener('visibilitychange', resume)
+          canvas.removeEventListener('pointerdown', down)
+          canvas.removeEventListener('pointermove', move)
+          canvas.removeEventListener('pointerup', up)
+          canvas.removeEventListener('pointercancel', up)
+          scene.traverse((obj) => {
+            const m = obj as THREE.Mesh
+            if (m.geometry) m.geometry.dispose()
+          })
+          for (const mt of [matte, panel, counterTop, paper, warm, glow, brand]) mt.dispose()
+          ledTex.dispose()
+          renderer.dispose()
+          renderer.forceContextLoss()
+        }
+        if (disposed) cleanup()
+      } catch {
+        if (!disposed) setFailed(true)
+      }
+    })()
+    return () => {
+      disposed = true
+      cleanup()
+    }
+  }, [reduce])
+
+  const onKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'ArrowLeft') ctl.current?.rotate(-0.15)
+    else if (e.key === 'ArrowRight') ctl.current?.rotate(0.15)
+    else if (e.key === 'Home') ctl.current?.reset()
     else return
     e.preventDefault()
   }
 
-  const { w, h } = size
-  const cx = (pos / 100) * w
-  const dx = h / 2 / TAN57
-  const xt = cx + dx // la linea sale verso destra: 57° sull'orizzontale
-  const xb = cx - dx
+  if (failed) {
+    return (
+      <div className="relative size-full">
+        <Image src="/visuals/hero.webp" alt="Concept di stand fieristico scuro con soffitto a listelli retroilluminati. Immagine illustrativa." fill sizes="(min-width: 1024px) 70vw, 100vw" className="object-cover" />
+      </div>
+    )
+  }
 
   return (
     <div
-      ref={ref}
-      onPointerDown={onDown}
-      onPointerMove={onMove}
-      onPointerUp={onUp}
-      onPointerCancel={onUp}
-      className="relative aspect-[6/5] w-full cursor-ew-resize touch-pan-y select-none overflow-hidden bg-ink"
+      role="group"
+      aria-label="Concept 3D di uno stand: usa le frecce sinistra e destra per girare intorno al progetto"
+      tabIndex={0}
+      onKeyDown={onKey}
+      className="relative size-full touch-pan-y bg-ink"
     >
-      <Image src={project.line} alt="" fill sizes="(min-width: 1024px) 70vw, 100vw" className="pointer-events-none object-cover opacity-85" draggable={false} />
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{ clipPath: w ? `polygon(${xt}px 0, ${w}px 0, ${w}px ${h}px, ${xb}px ${h}px)` : undefined }}
-      >
-        <Image src={project.photo} alt={project.alt} fill sizes="(min-width: 1024px) 70vw, 100vw" className="object-cover" draggable={false} />
+      <canvas ref={canvasRef} aria-hidden="true" className="size-full cursor-grab touch-pan-y active:cursor-grabbing" />
+      <span className={`${labelCls} pointer-events-none absolute left-0 top-0 bg-ink px-3 py-2 text-white`}>Concept 3D</span>
+      <span className={`${labelCls} pointer-events-none absolute bottom-0 left-0 bg-ink px-3 py-2 text-mute`}>Trascina per girare</span>
+      <div className="absolute bottom-0 right-0 flex bg-ink">
+        <button type="button" aria-label="Ruota a sinistra" onClick={() => ctl.current?.rotate(-0.3)} className="flex size-12 items-center justify-center text-white hover:text-brand">
+          <ChevronLeft size={24} strokeWidth={1.5} />
+        </button>
+        <button type="button" aria-label="Ruota a destra" onClick={() => ctl.current?.rotate(0.3)} className="flex size-12 items-center justify-center text-white hover:text-brand">
+          <ChevronRight size={24} strokeWidth={1.5} />
+        </button>
+        <button type="button" aria-label="Ripristina la vista" onClick={() => ctl.current?.reset()} className="flex size-12 items-center justify-center text-white hover:text-brand">
+          <RotateCcw size={24} strokeWidth={1.5} />
+        </button>
       </div>
-      <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full">
-        <line x1={xb} y1={h} x2={xt} y2={0} className="stroke-brand" strokeWidth={2} />
-      </svg>
-      <span className={`${labelCls} pointer-events-none absolute left-0 top-0 bg-ink px-3 py-2 text-white`}>Disegno</span>
-      <span className={`${labelCls} pointer-events-none absolute right-0 top-0 bg-ink px-3 py-2 text-white`}>Realizzato</span>
-      <button
-        type="button"
-        role="slider"
-        aria-label={`Confronto tra disegno e realizzato, ${project.title}`}
-        aria-orientation="horizontal"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(pos)}
-        aria-valuetext={`Linea al ${Math.round(pos)} per cento`}
-        onKeyDown={onKey}
-        style={{ left: cx, top: h / 2 }}
-        className="absolute flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-none bg-ink text-white"
-      >
-        <MoveHorizontal size={24} strokeWidth={1.5} />
-      </button>
     </div>
   )
 }
 
 function Showcase() {
   const [idx, setIdx] = useState(0)
-  const p = PROJECTS[idx]
+  const item = SHOWCASE[idx]
   return (
     <section id="progetti" aria-labelledby="progetti-title" className="scroll-mt-16 bg-ink px-6 py-24 lg:px-12 lg:py-40">
       <div className="mx-auto max-w-[1600px]">
         <Reveal className="max-w-2xl">
           <h2 id="progetti-title" className={h2Cls}>
-            Dal disegno al padiglione.
+            Entra nello stand.
           </h2>
-          <p className="mt-5 text-base text-mute sm:text-lg">Trascina la linea: da una parte il progetto, dall&rsquo;altra lo stand finito.</p>
+          <p className="mt-5 text-base text-mute sm:text-lg">Un concept 3D da esplorare, poi due stand realizzati. Trascina per girare intorno al progetto.</p>
         </Reveal>
 
         <div className="mt-12 grid gap-8 lg:mt-20 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-9">
-            <Compare key={p.id} project={p} />
+            <div className="relative aspect-[4/3] w-full overflow-hidden bg-ink lg:aspect-[16/10]">
+              {item.kind === 'concept' ? (
+                <Concept3D key={item.id} />
+              ) : (
+                <Image key={item.id} src={item.photo} alt={item.alt} fill sizes="(min-width: 1024px) 70vw, 100vw" className="object-cover" />
+              )}
+            </div>
             <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-              <p className="font-display text-base">{p.title}</p>
-              <p className={`${labelCls} text-mute`}>{p.caption}</p>
+              <p className="font-display text-base">{item.title}</p>
+              <p className={`${labelCls} text-mute`}>{item.caption}</p>
             </div>
           </div>
           <div className="lg:col-span-3">
             <p className={`${labelCls} mb-4 text-mute`}>Progetti</p>
-            <div role="group" aria-label="Scegli il progetto" className="flex gap-3 lg:flex-col lg:gap-0">
-              {PROJECTS.map((pr, i) => (
+            <div role="group" aria-label="Scegli cosa vedere" className="flex gap-3 lg:flex-col lg:gap-0">
+              {SHOWCASE.map((pr, i) => (
                 <button
                   key={pr.id}
                   type="button"
@@ -462,6 +896,7 @@ function Showcase() {
 function Services() {
   const [open, setOpen] = useState(0)
   const hoverable = () => typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches
+  const active = open < 0 ? 0 : open
   return (
     <section id="servizi" aria-labelledby="servizi-title" className="scroll-mt-16 border-t border-white/10 bg-ink px-6 py-24 lg:px-12 lg:py-40">
       <div className="mx-auto max-w-[1600px]">
@@ -472,22 +907,24 @@ function Services() {
         </Reveal>
 
         <div className="mt-12 grid gap-12 lg:mt-20 lg:grid-cols-12 lg:gap-16">
-          <Reveal className="lg:col-span-5">
-            <div className="relative aspect-[4/5] w-full overflow-hidden bg-graphite">
-              <Image
-                src="/projects/stand-b.webp"
-                alt="Banchi espositivi blu con linea di luce a terra sotto un volume bianco sospeso"
-                fill
-                sizes="(min-width: 1024px) 40vw, 100vw"
-                className="object-cover object-[55%_70%]"
-              />
+          <div className="hidden lg:col-span-5 lg:block">
+            <div className="lg:sticky lg:top-28">
+              <div className="relative aspect-[4/5] w-full overflow-hidden bg-graphite">
+                {SERVICES.map((s, i) => (
+                  <Image
+                    key={s.title}
+                    src={s.img}
+                    alt={s.alt}
+                    fill
+                    sizes="40vw"
+                    aria-hidden={i !== active}
+                    className={`object-cover transition-[opacity,transform] duration-700 ease-out ${i === active ? 'scale-100 opacity-100' : 'scale-105 opacity-0'}`}
+                  />
+                ))}
+              </div>
+              <p className={`${labelCls} mt-4 text-mute`}>{SERVICES[active].title}</p>
             </div>
-            <p className={`${labelCls} mt-6 text-mute`}>Servizio guida</p>
-            <h3 className="mt-2 font-display text-2xl leading-[1.2]">Exhibition design</h3>
-            <p className="mt-3 max-w-md text-base text-mute sm:text-lg">
-              Progettazione, realizzazione e allestimento di stand e spazi espositivi, in Italia e all&rsquo;estero.
-            </p>
-          </Reveal>
+          </div>
 
           <div className="lg:col-span-7">
             <ul className="border-b border-white/10">
@@ -515,6 +952,9 @@ function Services() {
                       className={`grid transition-[grid-template-rows] duration-300 ${isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
                     >
                       <div className="overflow-hidden">
+                        <div className="relative mb-4 aspect-[4/3] w-full overflow-hidden bg-graphite lg:hidden">
+                          <Image src={s.img} alt={s.alt} fill sizes="100vw" className="object-cover" />
+                        </div>
                         <p className="max-w-xl pb-6 text-base text-mute sm:text-lg">{s.text}</p>
                       </div>
                     </div>
@@ -547,13 +987,19 @@ function About() {
           </p>
         </Reveal>
 
-        <ol className="mt-14 grid gap-10 border-t border-ink/10 pt-10 md:grid-cols-3 lg:mt-20">
+        <ol className="mt-14 grid gap-4 md:grid-cols-3 lg:mt-20">
           {STEPS.map((s, i) => (
             <li key={s.n}>
-              <Reveal delay={i * 0.08}>
-                <p className={`${labelCls} text-graphite`}>{s.n}</p>
-                <h3 className="mt-3 font-display text-xl">{s.title}.</h3>
-                <p className="mt-3 max-w-xs text-base text-graphite">{s.text}</p>
+              <Reveal delay={i * 0.08} className="h-full">
+                <div className="relative flex min-h-[24rem] flex-col justify-end overflow-hidden bg-ink p-8 text-white lg:min-h-[30rem]">
+                  <Image src={s.img} alt="" fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover opacity-80" />
+                  <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-ink via-ink/55 to-ink/10" />
+                  <div className="relative">
+                    <p className={`${labelCls} text-white`}>{s.n}</p>
+                    <h3 className="mt-3 font-display text-xl">{s.title}.</h3>
+                    <p className="mt-3 max-w-xs text-base text-white">{s.text}</p>
+                  </div>
+                </div>
               </Reveal>
             </li>
           ))}
@@ -916,7 +1362,10 @@ function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-wrap gap-x-8 text-sm text-mute">
+        <p className="mt-12 max-w-2xl text-sm text-mute">
+          Le immagini del sito sono illustrazioni generate con intelligenza artificiale, tranne le fotografie degli stand. Il concept 3D è un esempio di progetto.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-x-8 text-sm text-mute">
           <a href={CONTACT.privacy} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center underline underline-offset-4">Privacy policy</a>
           <a href={CONTACT.cookie} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center underline underline-offset-4">Cookie policy</a>
         </div>
@@ -951,7 +1400,7 @@ export default function Home() {
     <>
       <a
         href="#main"
-        className="absolute left-4 top-4 z-[60] -translate-y-24 bg-brand px-4 py-3 font-display text-xs uppercase tracking-wider text-ink focus:translate-y-0"
+        className="absolute left-4 top-4 z-[60] -translate-y-24 bg-brand px-4 py-3 font-display text-xs uppercase tracking-wider text-white focus:translate-y-0"
       >
         Vai al contenuto
       </a>
