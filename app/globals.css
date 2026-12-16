@@ -8,6 +8,17 @@
   --font-display: var(--font-michroma), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
   --angle-section: 57deg;
+  --animate-sweep-mask: sweep-mask 2.2s cubic-bezier(0.65, 0, 0.35, 1) 0.4s both;
+  --animate-sweep-line: sweep-line 2.2s cubic-bezier(0.65, 0, 0.35, 1) 0.4s both;
+  @keyframes sweep-mask {
+    from { clip-path: polygon(0% 0%, 100% 0%, 100% 100%, -53.8% 100%); }
+    to { clip-path: polygon(153.8% 0%, 100% 0%, 100% 100%, 100% 100%); }
+  }
+  @keyframes sweep-line {
+    from { left: -26.9%; opacity: 1; }
+    90% { opacity: 1; }
+    to { left: 126.9%; opacity: 0; }
+  }
 }
 
 html { background: var(--color-ink); color: #fff; font-synthesis: none; scroll-behavior: smooth; }
